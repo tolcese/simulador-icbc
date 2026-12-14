@@ -1,330 +1,731 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Simulador ICBC</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23C8102E%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%227%22%20width%3D%2212%22%20height%3D%223.4%22%20rx%3D%221%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2213.6%22%20y%3D%227%22%20width%3D%224.8%22%20height%3D%2218%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2221.6%22%20width%3D%2212%22%20height%3D%223.4%22%20rx%3D%221%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-  :root{
-    --brand:#C8102E;        /* color de marca ICBC (cambiar acá para otro banco) */
-    --brand-dark:#8a1424;
-    --brand-soft:#fbe9ec;
-    --brand-hint:#ffd9de;
-    --ink:#1a1a1a;
-    --muted:#7a7a7a;
-    --line:#eeeeee;
-  }
-  *{ margin:0; padding:0; box-sizing:border-box; }
-  body{
-    font-family:"Segoe UI", Arial, Helvetica, sans-serif;
-    background:#f2f3f5;
-    color:var(--ink);
-    -webkit-font-smoothing:antialiased;
-    padding:24px 14px 60px;
-  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;min-height:100vh}
+  .nav{display:flex;align-items:center;background:#C8102E;padding:0}
+  .nav-logo{padding:0 24px}
+  .nav-logo-text{color:#fff;font-size:15px;font-weight:800;letter-spacing:.08em}
+  .nav-logo-sub{color:rgba(255,255,255,.6);font-size:11px}
+  .nav-sep{width:1px;height:20px;background:rgba(255,255,255,.3);margin:0 4px}
+  .nav-btn{padding:14px 24px;color:rgba(255,255,255,.7);font-size:13px;cursor:pointer;border:none;background:transparent;transition:.2s}
+  .nav-btn:hover{color:#fff;background:rgba(255,255,255,.12)}
+  .nav-btn.active{color:#fff;border-bottom:3px solid #fff;font-weight:700}
+  .view{display:none;padding:28px 32px;max-width:1200px;margin:0 auto}
+  .view.active{display:block}
+  #view-client.active{padding:16px 24px}
+  #view-cotiz.active{padding:24px 32px}
 
-  /* ----- Barra de herramientas (no se ve en vista cliente ni en la imagen) ----- */
-  .toolbar{
-    max-width:680px; margin:0 auto 16px;
-    display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:flex-end;
-  }
-  .toolbar .brand-tag{ margin-right:auto; font-weight:700; color:var(--muted); font-size:14px; letter-spacing:.3px; }
-  .btn{
-    font:inherit; font-size:14px; font-weight:600; cursor:pointer;
-    border:1px solid #d5d7db; background:#fff; color:#333;
-    padding:9px 16px; border-radius:9px; transition:.15s;
-  }
-  .btn:hover{ background:#f6f7f8; }
-  .btn.primary{ background:var(--brand); border-color:var(--brand); color:#fff; }
-  .btn.primary:hover{ filter:brightness(.94); }
+  /* ADMIN */
+  .admin-top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px}
+  .acard{background:#fff;border-radius:12px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .acard-title{font-size:11px;font-weight:600;color:#888;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+  .big-input{width:100%;font-size:20px;font-weight:700;font-family:'Courier New',monospace;padding:10px 12px;border:1.5px solid #e0e0e0;border-radius:8px;color:#1a1a2e;outline:none}
+  .big-input:focus{border-color:#C8102E}
+  .com-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .com-btn{flex:1;min-width:60px;padding:8px;border:1.5px solid #e0e0e0;border-radius:8px;background:#fff;color:#666;cursor:pointer;font-size:13px;font-weight:500;transition:.15s}
+  .com-btn:hover{border-color:#C8102E;color:#C8102E}
+  .com-btn.active{background:#C8102E;border-color:#C8102E;color:#fff}
+  .metric-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .metric{background:#f7f8fa;border-radius:8px;padding:10px 14px}
+  .metric label{font-size:11px;color:#999;display:block;margin-bottom:3px}
+  .metric span{font-size:16px;font-weight:700;font-family:'Courier New',monospace;color:#1a1a2e}
+  .version-badge{display:inline-block;background:#f0f2f5;border:1px solid #e0e0e0;border-radius:6px;font-size:10px;color:#888;padding:3px 8px;margin-top:8px}
+  .gen-btn{display:block;margin:12px 0 0;padding:13px;background:#C8102E;border:none;border-radius:10px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;width:100%;transition:.15s}
+  .gen-btn:hover{background:#8a1424}
+  .section-label{font-size:11px;font-weight:700;color:#888;letter-spacing:.1em;text-transform:uppercase;margin:0 0 10px}
+  .lines-section{margin-bottom:20px}
+  .lines-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .line-group{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);overflow:hidden}
+  .line-group-head{padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee}
+  .line-group-head.uva{background:#fff8e1}
+  .line-group-head.fija{background:#fff0f0}
+  .lg-name{font-size:13px;font-weight:700;color:#1a1a2e}
+  .lg-tna{font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+  .tna-uva{background:#fff8e1;color:#e67e00;border:1px solid #ffe082}
+  .tna-fija{background:#fff0f0;color:#C8102E;border:1px solid #f5c0c0}
+  .rtable{width:100%;border-collapse:collapse}
+  .rtable th{font-size:10px;color:#999;font-weight:600;text-align:right;padding:7px 14px;border-bottom:1px solid #f0f0f0;text-transform:uppercase;letter-spacing:.05em}
+  .rtable th:first-child{text-align:left}
+  .rtable td{padding:8px 14px;font-size:12px;text-align:right;border-bottom:1px solid #f8f8f8;color:#333}
+  .rtable td:first-child{text-align:left;color:#888;font-size:11px}
+  .rtable tr:last-child td{border-bottom:none}
+  .cohef-td{font-family:'Courier New',monospace;font-size:11px;color:#bbb}
+  .cuota-td{font-family:'Courier New',monospace;font-size:13px;font-weight:700;color:#1a1a2e}
+  .uva-note-bar{font-size:10px;color:#e67e00;padding:6px 14px;background:#fff8e1;border-top:1px solid #ffe082;font-style:italic}
 
-  /* ----- Tarjeta ----- */
-  .card{
-    max-width:680px; margin:0 auto; background:#fff;
-    border:1px solid #e6e6e6; border-radius:14px; overflow:hidden;
-  }
-  .head{ background:var(--brand); padding:26px 34px; }
-  .head .brand{ color:#fff; font-size:30px; font-weight:700; letter-spacing:.5px; }
-  .head .sub{ color:var(--brand-hint); font-size:14px; margin-top:4px; letter-spacing:.3px; }
+  /* CLIENT */
+  .client-cards-wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .client-card{background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.12);overflow:hidden;flex:1;min-width:200px;max-width:320px}
+  .client-header{background:#C8102E;color:#fff;text-align:center;padding:44px 16px 10px;position:relative}
+  .client-header .bank-logo{font-size:15px;font-weight:800;letter-spacing:.05em;color:#fff;margin-bottom:1px}
+  .client-header .est-title{font-size:10px;font-weight:700;color:rgba(255,255,255,.85)}
+  .client-linea-head{text-align:center;padding:7px 14px;background:#C8102E;border-bottom:1px solid rgba(255,255,255,.2)}
+  .client-linea-badge{display:inline-block;font-size:10px;font-weight:800;padding:3px 12px;border-radius:4px;letter-spacing:.06em}
+  .badge-uva{background:#fff8e1;color:#e67e00}
+  .badge-fija{background:#fff;color:#C8102E}
+  .client-section{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eee}
+  .client-field{padding:7px 10px}
+  .client-field:first-child{border-right:1px solid #eee}
+  .cf-label{font-size:8px;font-weight:700;color:#888;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+  .cf-val{font-size:12px;font-weight:800;font-family:'Courier New',monospace;color:#1a1a2e}
+  .client-note{padding:4px 10px;font-size:8px;border-bottom:1px solid #eee;line-height:1.4}
+  .client-note.uva{background:#fff8e1;color:#b86e00;font-style:italic}
+  .client-note.fija{color:#aaa}
+  .client-table-head{display:grid;grid-template-columns:1fr 1fr;background:#C8102E}
+  .client-table-head span{font-size:8px;font-weight:700;color:#fff;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;text-align:center}
+  .client-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #f0f0f0}
+  .client-row:last-child{border-bottom:none}
+  .client-row span{padding:5px 10px;text-align:center;font-size:11px}
+  .cr-plazo{font-weight:600;color:#555;font-size:10px}
+  .cr-cuota{font-family:'Courier New',monospace;font-weight:800;color:#1a1a2e}
+  .client-row:nth-child(even){background:#fafafa}
+  .print-btn{display:block;margin:10px 0 0;padding:8px 20px;background:#C8102E;border:none;border-radius:10px;font-size:14px;font-weight:600;color:#fff;cursor:pointer;transition:.15s}
+  .print-btn:hover{background:#8a1424}
 
-  /* Inputs editables inline */
-  .edit{
-    border:1px dashed #cfd2d6; border-radius:7px; background:#fff;
-    font:inherit; color:inherit; padding:4px 8px; width:100%;
-  }
-  .edit:focus{ outline:none; border-color:var(--brand); border-style:solid; }
-  .head .edit{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.5); color:#fff; }
-  .head .edit::placeholder{ color:rgba(255,255,255,.7); }
-  .head .brand.edit{ font-size:30px; font-weight:700; }
-  .head .sub.edit{ font-size:14px; margin-top:6px; }
+  .leyenda-foot{padding:7px 12px;font-size:8px;color:#999;line-height:1.45;border-top:1px solid #eee;text-align:center;letter-spacing:.02em}
+  .leyenda-foot strong{color:#777;font-weight:700}
 
-  /* Montos */
-  .montos{ display:flex; flex-wrap:wrap; }
-  .mbox{ flex:1 1 50%; padding:22px 34px; min-width:220px; }
-  .mbox.left{ border-right:1px solid var(--line); }
-  .m-label{ font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; font-weight:700; }
-  .m-input-wrap{ display:flex; align-items:baseline; gap:6px; margin-top:8px; }
-  .m-input-wrap .peso{ font-size:26px; font-weight:700; color:var(--ink); }
-  input.monto{
-    border:1px dashed #cfd2d6; border-radius:7px; font:inherit;
-    font-size:26px; font-weight:700; color:var(--ink); padding:2px 8px; width:100%;
-  }
-  input.monto:focus{ outline:none; border-color:var(--brand); border-style:solid; }
-  .m-value{ font-size:26px; font-weight:700; margin-top:8px; color:var(--brand); }
-  .desc-note{ font-size:12px; color:var(--muted); margin-top:6px; }
+  /* ===== COTIZACION ===== */
+  .cotiz-layout{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+  .cotiz-form-card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden}
+  .cotiz-form-head{background:#C8102E;padding:14px 18px}
+  .cotiz-form-head-title{color:#fff;font-size:13px;font-weight:800;letter-spacing:.04em}
+  .cotiz-form-head-sub{color:rgba(255,255,255,.7);font-size:10px;margin-top:2px}
+  .cotiz-form-body{padding:16px 18px}
+  .cotiz-field{margin-bottom:14px}
+  .cotiz-label{font-size:10px;font-weight:700;color:#888;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;display:block}
+  .cotiz-select{width:100%;padding:9px 12px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;font-weight:600;color:#1a1a2e;background:#fff;outline:none;cursor:pointer}
+  .cotiz-select:focus{border-color:#C8102E}
+  .cotiz-text-input{width:100%;padding:9px 12px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;color:#1a1a2e;background:#fff;outline:none}
+  .cotiz-text-input:focus{border-color:#C8102E}
+  .cotiz-cuotas-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .cotiz-cuota-field{background:#f7f8fa;border-radius:8px;padding:8px 10px}
+  .cotiz-cuota-label{font-size:9px;font-weight:700;color:#aaa;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;display:block}
+  .cotiz-cuota-input{width:100%;border:none;background:transparent;font-size:13px;font-weight:700;font-family:'Courier New',monospace;color:#1a1a2e;outline:none}
+  .cotiz-cuota-input::placeholder{color:#ccc;font-weight:400}
+  .cotiz-divider{height:1px;background:#f0f0f0;margin:14px 0}
+  .cotiz-action-row{display:flex;gap:8px}
+  .cotiz-btn{flex:1;padding:11px;border:none;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+  .cotiz-btn-primary{background:#C8102E;color:#fff}
+  .cotiz-btn-primary:hover{background:#8a1424}
+  .cotiz-btn-secondary{background:#f0f2f5;color:#555;border:1.5px solid #e0e0e0}
+  .cotiz-btn-secondary:hover{background:#e8eaed;color:#333}
+  .cotiz-btn-excel{background:#1a7a3c;color:#fff}
+  .cotiz-btn-excel:hover{background:#155f30}
 
-  /* Ajuste del porcentaje (solo edición) */
-  .cfg{ padding:0 34px 6px; }
-  .cfg label{ font-size:13px; color:var(--muted); font-weight:600; }
-  .cfg input{ width:70px; font:inherit; font-size:14px; padding:5px 8px; border:1px solid #d5d7db; border-radius:7px; }
+  /* Preview panel */
+  .cotiz-preview-wrap{position:relative}
+  .cotiz-preview-empty{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:48px 24px;text-align:center}
+  .cotiz-preview-empty-icon{font-size:36px;margin-bottom:12px;opacity:.3}
+  .cotiz-preview-empty-text{font-size:13px;color:#bbb}
+  .cotiz-preview-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.13);overflow:hidden;max-width:420px;margin:0 auto}
+  .cq-header{background:#C8102E;padding:20px 20px 14px;position:relative}
+  .cq-header-date{position:absolute;top:8px;right:12px;font-size:9px;color:rgba(255,255,255,.5)}
+  .cq-bank-logo{font-size:16px;font-weight:800;letter-spacing:.06em;color:#fff}
+  .cq-bank-sub{font-size:10px;color:rgba(255,255,255,.75);margin-top:1px;font-weight:600;letter-spacing:.04em}
+  .cq-badge-row{background:#C8102E;padding:6px 20px 10px;border-bottom:1px solid rgba(255,255,255,.15)}
+  .cq-badge-label{font-size:9px;color:rgba(255,255,255,.55);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+  .cq-linea-badge{display:inline-block;font-size:10px;font-weight:800;padding:3px 14px;border-radius:4px;letter-spacing:.06em}
+  .cq-montos-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #eee}
+  .cq-monto-field{padding:9px 14px}
+  .cq-monto-field:first-child{border-right:1px solid #eee}
+  .cq-monto-label{font-size:8px;font-weight:700;color:#aaa;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+  .cq-monto-val{font-size:13px;font-weight:800;font-family:'Courier New',monospace;color:#1a1a2e}
+  .cq-note{padding:5px 14px;font-size:8px;line-height:1.4;border-bottom:1px solid #eee}
+  .cq-note.uva{background:#fff8e1;color:#b86e00;font-style:italic}
+  .cq-note.fija{color:#aaa}
+  .cq-table-head{display:grid;grid-template-columns:1fr 1fr;background:#C8102E}
+  .cq-table-head span{font-size:8px;font-weight:700;color:#fff;letter-spacing:.07em;text-transform:uppercase;padding:6px 14px;text-align:center}
+  .cq-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #f0f0f0}
+  .cq-row:last-child{border-bottom:none}
+  .cq-row:nth-child(even){background:#fafafa}
+  .cq-row span{padding:7px 14px;text-align:center}
+  .cq-plazo{font-weight:600;color:#666;font-size:10px}
+  .cq-cuota-val{font-family:'Courier New',monospace;font-weight:800;font-size:12px;color:#1a1a2e}
+  .cq-cuota-val.empty{color:#ccc;font-weight:400;font-size:11px}
+  .cq-footer{padding:8px 14px;background:#f7f8fa;border-top:1px solid #eee}
+  .cq-footer-text{font-size:8px;color:#bbb;text-align:center}
+  .cotiz-export-row{display:flex;gap:8px;margin-top:12px;max-width:420px;margin-left:auto;margin-right:auto}
 
-  /* Cuotas */
-  .cuotas-wrap{ padding:8px 34px 26px; }
-  .cuotas-title{ font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; font-weight:700; margin:14px 0 12px; }
-  table.cuotas{ width:100%; border-collapse:collapse; }
-  table.cuotas th{
-    background:var(--brand-soft); color:var(--brand-dark); font-size:13px; font-weight:700;
-    text-align:left; padding:12px 16px; letter-spacing:.3px;
-  }
-  table.cuotas th.r{ text-align:right; }
-  table.cuotas td{ padding:10px 16px; border-bottom:1px solid #efefef; vertical-align:middle; }
-  table.cuotas tr:last-child td{ border-bottom:none; }
-  .cell-plazo{ display:flex; align-items:center; gap:8px; }
-  .cell-plazo input{ width:74px; text-align:center; }
-  .cell-plazo .suf{ color:#444; font-weight:700; font-size:16px; }
-  .cell-monto{ display:flex; align-items:center; justify-content:flex-end; gap:6px; }
-  .cell-monto .peso{ font-size:18px; font-weight:700; }
-  .cell-monto input{ width:150px; text-align:right; font-size:18px; font-weight:700; }
-  .btn-del{
-    border:none; background:none; color:#c00; font-size:20px; line-height:1; cursor:pointer;
-    padding:0 4px; margin-left:6px;
-  }
-  .add-row{ padding:12px 34px 4px; }
-  .btn-add{ font:inherit; font-size:13px; font-weight:700; color:var(--brand); background:none; border:1px dashed var(--brand); border-radius:8px; padding:8px 14px; cursor:pointer; }
-
-  /* Footer */
-  .foot{ border-top:1px solid var(--line); padding:16px 34px 20px; background:#fcfcfc; }
-  .foot .edit{ font-size:11.5px; color:#999; line-height:1.5; border-style:dashed; }
-
-  /* ================= VISTA CLIENTE / IMAGEN ================= */
-  body.cliente{ background:#fff; }
-  body.cliente .toolbar .brand-tag{ display:none; }   /* la barra queda visible para poder volver a editar */
-  body.cliente .cfg{ display:none; }
-  body.cliente .add-row{ display:none; }
-  body.cliente .btn-del{ display:none; }
-  body.cliente .card{ box-shadow:none; }
-  body.cliente .edit,
-  body.cliente input.monto,
-  body.cliente .cell-plazo input,
-  body.cliente .cell-monto input{
-    border:none !important; background:transparent !important; padding:0; pointer-events:none;
-  }
-  body.cliente .head .edit{ background:transparent !important; }
-  body.cliente .cell-plazo input{ width:auto; text-align:left; }
-  body.cliente .cell-monto input{ width:auto; }
-  body.cliente tr.vacia{ display:none; }
-  body.cliente .desc-note{ display:none; }
-
+  .tna-toggle{display:flex;gap:4px;align-items:center}
+  .tna-toggle-btn{padding:3px 10px;border-radius:20px;border:1.5px solid #e0e0e0;background:#fff;font-size:11px;font-weight:600;cursor:pointer;transition:.15s;color:#888}
+  .tna-toggle-btn:hover{border-color:#C8102E;color:#C8102E}
+  .tna-toggle-btn.active.tna-uva{background:#fff8e1;border-color:#e67e00;color:#e67e00}
+  .tna-toggle-btn.active.tna-fija{background:#fff0f0;border-color:#C8102E;color:#C8102E}
+  .preclient-row-wrap{position:relative}
+  .preclient-row-wrap .del-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:#ff4444;border:none;border-radius:50%;width:18px;height:18px;color:#fff;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;opacity:.7;transition:.15s}
+  .preclient-row-wrap .del-btn:hover{opacity:1}
+  .preclient-row-wrap.deleted{display:none}
   @media print{
-    body{ background:#fff; padding:0; }
-    .toolbar,.cfg,.add-row,.btn-del{ display:none !important; }
-    .edit,input.monto,.cell-plazo input,.cell-monto input{ border:none !important; background:transparent !important; pointer-events:none; }
+    .nav,.admin-top,.lines-section,.gen-btn,.print-btn,.view:not(#view-client),.cotiz-form-card,.cotiz-export-row,.section-label{display:none!important}
+    body{background:#fff}
+    #view-client{display:block!important;max-width:100%;padding:0}
+    .client-card{box-shadow:none;border-radius:0}
   }
-
-  @media (max-width:520px){
-    .mbox.left{ border-right:none; border-bottom:1px solid var(--line); }
-    .cell-monto input{ width:110px; }
+  @media(max-width:700px){
+    .cotiz-layout{grid-template-columns:1fr}
+    .lines-grid{grid-template-columns:1fr}
+    .admin-top{grid-template-columns:1fr}
   }
 </style>
 </head>
 <body>
-
-  <div class="toolbar">
-    <span class="brand-tag">Estimador de cuotas · editable</span>
-    <button class="btn" id="btnVista" onclick="toggleVista()">Vista cliente</button>
-    <button class="btn primary" onclick="descargar()">Descargar imagen</button>
+<div id="app">
+<div class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-text">ICBC</div>
+    <div class="nav-logo-sub">Simulador Prendarios</div>
   </div>
+  <div class="nav-sep"></div>
+  <button class="nav-btn" id="btn-admin" onclick="switchView('admin')" style="display:none">Panel de tasas</button>
+  <button class="nav-btn" id="btn-preclient" onclick="switchView('preclient')" style="display:none">Pre Vista Cliente</button>
+  <button class="nav-btn" id="btn-client" onclick="switchView('client')" style="display:none">Vista cliente</button>
+  <button class="nav-btn active" id="btn-cotiz" onclick="switchView('cotiz')">Cotización</button>
+</div>
 
-  <div class="card" id="card">
-    <div class="head">
-      <input class="brand edit" id="banco" value="Banco ICBC" placeholder="Nombre del banco">
-      <input class="sub edit" id="subtitulo" value="Estimación de crédito prendario" placeholder="Subtítulo">
+<!-- ADMIN -->
+<div id="view-admin" class="view">
+  <div class="admin-top">
+    <div class="acard">
+      <div class="acard-title">Monto bruto a solicitar</div>
+      <input class="big-input" id="monto" type="text" value="3.725.000" oninput="fmtMonto(this);renderAll()"/>
+      <div class="com-row">
+        <button class="com-btn active" data-v="0.06" onclick="setComision(this)">6%</button>
+        <button class="com-btn" data-v="0.07" onclick="setComision(this)">7%</button>
+        <button class="com-btn" data-v="0.08" onclick="setComision(this)">8%</button>
+      </div>
     </div>
+    <div class="acard">
+      <div class="acard-title">Resultado</div>
+      <div class="metric-row">
+        <div class="metric"><label>Tu cobro</label><span id="cobro">—</span></div>
+        <div class="metric"><label>Neto al cliente</label><span id="neto">—</span></div>
+      </div>
+    </div>
+    <div class="acard">
+      <div class="acard-title">Accesos rápidos</div>
+      <button class="gen-btn" onclick="switchView('client')">Vista cliente →</button>
+      <button class="gen-btn" style="margin-top:8px;background:#444" onclick="switchView('cotiz')">Cotización manual →</button>
+      <div class="version-badge">ICBC · COMBO 2 · 27/04/2026</div>
+    </div>
+  </div>
+  <div class="lines-section">
+    <div class="section-label">Línea UVA</div>
+    <div class="lines-grid" id="grid-uva"></div>
+  </div>
+  <div class="lines-section">
+    <div class="section-label">Línea ARS (Fija)</div>
+    <div class="lines-grid" id="grid-fija"></div>
+  </div>
+</div>
 
-    <div class="montos">
-      <div class="mbox left">
-        <div class="m-label">Monto del crédito solicitado</div>
-        <div class="m-input-wrap">
-          <span class="peso">$</span>
-          <input class="monto" id="montoSolicitado" inputmode="numeric" placeholder="0" oninput="onMonto()">
+<!-- PRE VISTA CLIENTE -->
+<div id="view-preclient" class="view">
+  <div id="preclient-wrap"></div>
+  <button class="print-btn" style="margin-top:14px" onclick="abrirVistaCliente()">Vista Cliente →</button>
+</div>
+
+<!-- CLIENT -->
+<div id="view-client" class="view">
+  <div class="client-cards-wrap" id="client-card-wrap"></div>
+  <button class="print-btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<!-- COTIZACION -->
+<div id="view-cotiz" class="view active">
+  <div class="cotiz-layout">
+
+    <!-- Formulario -->
+    <div class="cotiz-form-card">
+      <div class="cotiz-form-head">
+        <div class="cotiz-form-head-title">Cotización manual</div>
+        <div class="cotiz-form-head-sub">Ingresá las cuotas y generá la vista para el cliente</div>
+      </div>
+      <div class="cotiz-form-body">
+
+        <div class="cotiz-field">
+          <label class="cotiz-label">Comisión</label>
+          <div class="com-row" id="cotiz-com-row">
+            <button class="com-btn active" data-v="0.06" onclick="setComision(this)">6%</button>
+            <button class="com-btn" data-v="0.07" onclick="setComision(this)">7%</button>
+            <button class="com-btn" data-v="0.08" onclick="setComision(this)">8%</button>
+          </div>
         </div>
+
+        <div class="cotiz-field">
+          <label class="cotiz-label">Línea de crédito</label>
+          <select class="cotiz-select" id="cq-linea" onchange="renderCotizPreview()">
+            <option value="uva0">UVA 0KM</option>
+            <option value="uvau">UVA Usados</option>
+            <option value="fij0">Fija 0KM</option>
+            <option value="fiju" selected>Fija Usados</option>
+          </select>
+        </div>
+
+        <div class="cotiz-field">
+          <label class="cotiz-label">Monto base (rellena todos)</label>
+          <div style="display:flex;gap:8px">
+            <input class="cotiz-text-input" id="cq-monto" type="text" placeholder="Ej: 6.000.000" oninput="fmtCotizMonto(this)" style="flex:1"/>
+            <button class="cotiz-btn cotiz-btn-secondary" style="flex:none;padding:9px 14px;font-size:12px" onclick="rellenarMontos()">Aplicar a todos</button>
+          </div>
+        </div>
+
+        <div class="cotiz-divider"></div>
+
+        <div class="cotiz-field">
+          <label class="cotiz-label">Cuotas y montos por plazo</label>
+          <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 8px;align-items:center;margin-top:4px">
+            <div></div>
+            <div style="font-size:9px;font-weight:700;color:#bbb;letter-spacing:.06em;text-transform:uppercase;text-align:center">MONTO ($)</div>
+            <div style="font-size:9px;font-weight:700;color:#bbb;letter-spacing:.06em;text-transform:uppercase;text-align:center">CUOTA ($)</div>
+
+            <div style="font-size:10px;font-weight:700;color:#888">12 meses</div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-m12" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-12" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+
+            <div style="font-size:10px;font-weight:700;color:#888">18 meses</div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-m18" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-18" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+
+            <div style="font-size:10px;font-weight:700;color:#888">24 meses</div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-m24" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-24" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+
+            <div style="font-size:10px;font-weight:700;color:#888">36 meses</div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-m36" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-36" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+
+            <div style="font-size:10px;font-weight:700;color:#888">48 meses</div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-m48" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-48" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+
+            <div style="font-size:10px;font-weight:700;color:#888">60 meses</div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-m60" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+            <div style="background:#f7f8fa;border-radius:7px;padding:7px 9px"><input class="cotiz-cuota-input" id="cq-60" type="text" placeholder="—" oninput="fmtCuotaInput(this);renderCotizPreview()"/></div>
+          </div>
+        </div>
+
+        <div class="cotiz-divider"></div>
+
+        <div class="cotiz-action-row">
+          <button class="cotiz-btn cotiz-btn-secondary" onclick="limpiarCotiz()">Limpiar</button>
+          <button class="cotiz-btn cotiz-btn-primary" onclick="imprimirCotiz()">Imprimir / PDF</button>
+        </div>
+        <div class="cotiz-action-row" style="margin-top:8px">
+          <button class="cotiz-btn cotiz-btn-excel" onclick="exportarExcel()">Exportar Excel</button>
+        </div>
+
       </div>
-      <div class="mbox">
-        <div class="m-label">Monto final al cliente</div>
-        <div class="m-value" id="montoFinal">$ —</div>
-        <div class="desc-note" id="descNote"></div>
+    </div>
+
+    <!-- Preview -->
+    <div class="cotiz-preview-wrap">
+      <div id="cotiz-preview-area">
+        <div class="cotiz-preview-empty" id="cotiz-empty-msg">
+          <div class="cotiz-preview-empty-icon">📋</div>
+          <div class="cotiz-preview-empty-text">Completá los datos para ver la vista previa</div>
+        </div>
+        <div id="cotiz-card-container" style="display:none"></div>
       </div>
     </div>
 
-    <div class="cfg">
-      <label>Descuento aplicado: <input id="pct" value="6" inputmode="decimal" oninput="onMonto()"> %</label>
-    </div>
-
-    <div class="cuotas-wrap">
-      <div class="cuotas-title">Valores de cuota</div>
-      <table class="cuotas">
-        <thead>
-          <tr>
-            <th>Cantidad de cuotas</th>
-            <th class="r">Importe de la cuota</th>
-          </tr>
-        </thead>
-        <tbody id="tbodyCuotas"><!-- filas dinámicas --></tbody>
-      </table>
-    </div>
-    <div class="add-row">
-      <button class="btn-add" onclick="agregarFila()">+ Agregar cuota</button>
-    </div>
-
-    <div class="foot">
-      <input class="edit" id="nota" value="Valores estimados sujetos a aprobación crediticia. No constituye oferta comercial.">
-    </div>
   </div>
+</div>
 
 <script>
-  /* ---------- Utilidades de formato (es-AR) ---------- */
-  function soloDigitos(s){ return (s||'').replace(/\D/g,''); }
-  function fmt(n){ return Number(n).toLocaleString('es-AR'); }
+const PLAZOS = [12, 18, 24, 36, 48, 60];
 
-  /* Normaliza cualquier valor pegado/tipeado a formato AR CONSERVANDO todos los
-     decimales (sin redondear). Reglas de separadores:
-       - coma y punto juntos -> el que está más a la derecha es el decimal
-       - solo coma           -> coma decimal (estándar AR)
-       - solo punto:
-            varios puntos     -> miles  (1.234.567)
-            un punto + 3 díg. -> miles  (110.320)
-            un punto + otro   -> decimal (110.3 / 110.36 / 1234.5678) */
-  function normalizeAR(raw){
-    if(raw==null) return '';
-    let s = String(raw).replace(/[^\d.,]/g,'');
-    if(s==='') return '';
-    const c = s.lastIndexOf(','), d = s.lastIndexOf('.');
-    let dec = null;
-    if(c>-1 && d>-1)      dec = c>d ? ',' : '.';
-    else if(c>-1)         dec = ',';
-    else if(d>-1){
-      const parts = s.split('.');
-      if(parts.length>2)          dec = null;                 // 1.234.567 -> miles
-      else dec = (parts[1].length===3) ? null : '.';          // 110.320 -> miles ; 110.36 -> decimal
-    }
-    let intPart, decPart = null;
-    if(dec){
-      const idx = s.lastIndexOf(dec);
-      intPart = s.slice(0,idx).replace(/[.,]/g,'');
-      decPart = s.slice(idx+1).replace(/[.,]/g,'');
+const LINES = [
+  { id:'uva0',  name:'UVA 0KM',      sub:'CUOTA UVA 0KM',      tnaLabel:'33% TNA', type:'uva',
+    cohef:{12:102.796,18:74.835,24:61.074,36:47.742,48:41.481,60:38.029} },
+  { id:'uvau',  name:'UVA Usados',   sub:'CUOTA UVA USADOS',   type:'uva',
+    tnas: ['34','27','25'],
+    cohefMap: {
+      '34': {12:103.313,18:75.461,24:61.718,36:48.428,48:42.209,60:38.797},
+      '27': {12:98.096, 18:70.425,24:56.741,36:43.350,48:36.937,60:33.308},
+      '25': {12:98.417, 18:70.261,24:56.309,36:42.607,48:36.000,60:32.223},
+    }},
+  { id:'fij0',  name:'Fija 0KM',     sub:'CUOTA FIJA 0KM',     tnaLabel:'64% TNA', type:'fija',
+    cohef:{12:122.704,18:95.327,24:82.399,36:70.857,48:66.269,60:64.258} },
+  { id:'fiju',  name:'Fija Usados',  sub:'CUOTA FIJA USADOS',  type:'fija',
+    tnas: ['69','59'],
+    cohefMap: {
+      '69': {12:126.055,18:98.832,24:86.091,36:74.912,48:70.626,60:68.844},
+      '59': {12:119.938,18:92.251,24:79.063,36:67.083,48:62.145,60:59.864},
+    }},
+];
+
+// TNA activa para líneas con toggle
+const tnaState = { uvau: '34', fiju: '69' };
+
+function getCohef(l){ return l.cohefMap ? l.cohefMap[tnaState[l.id]] : l.cohef; }
+function getTnaLabel(l){ return l.cohefMap ? tnaState[l.id]+'% TNA' : l.tnaLabel; }
+function getSub(l){ return l.sub; }
+function leyendaCompleta(l){ return '<strong>'+getSub(l)+' \u00b7 PRENDA INSCRIPTA</strong> \u00b7 Valores estimados sujetos a aprobaci\u00f3n crediticia. No constituye oferta comercial.'; }
+
+function setTna(lineId, tna){
+  tnaState[lineId] = tna;
+  renderAll();
+}
+
+let comision = 0.06, bruto = 0;
+
+function parseNum(s){  if(!s) return 0;
+  s = s.trim();
+  // Si tiene coma como separador decimal (ej: 1.234.567,89)
+  if(/,\d{1,2}$/.test(s)){
+    return parseFloat(s.replace(/\./g,'').replace(',','.')) || 0;
+  }
+  // Si solo tiene puntos como miles (ej: 1.234.567)
+  return parseFloat(s.replace(/\./g,'').replace(',','.')) || 0;
+}
+function fmtPeso(n){ return '$\u202f' + Math.round(n).toLocaleString('es-AR'); }
+function fmtPesoDecimal(n){
+  if(!n && n!==0) return '—';
+  const parts = n.toFixed(2).split('.');
+  const entero = parseInt(parts[0]).toLocaleString('es-AR');
+  const dec = parts[1];
+  return '$\u202f' + entero + ',' + dec;
+}
+function fmtMonto(inp){
+  let raw = inp.value.replace(/\D/g,'');
+  if(raw) inp.value = parseInt(raw,10).toLocaleString('es-AR');
+}
+function fmtCotizMonto(inp){
+  let raw = inp.value.replace(/\D/g,'');
+  if(raw) inp.value = parseInt(raw,10).toLocaleString('es-AR');
+}
+function fmtCuotaInput(inp){
+  // Acepta formato con decimales: 1.234.567,89 o 1234567.89 o 1234567,89
+  let val = inp.value.trim();
+  // Si tiene coma como decimal (ej: 1.234.567,89)
+  if(/,\d{1,2}$/.test(val)){
+    let partes = val.split(',');
+    let entero = partes[0].replace(/\D/g,'');
+    let dec = partes[1].replace(/\D/g,'').substring(0,2);
+    if(entero) inp.value = parseInt(entero,10).toLocaleString('es-AR') + ',' + dec;
+  } else if(/\.\d{1,2}$/.test(val) && (val.match(/\./g)||[]).length === 1){
+    // Punto como decimal (ej: 1234567.89)
+    let partes = val.split('.');
+    let entero = partes[0].replace(/\D/g,'');
+    let dec = partes[1].replace(/\D/g,'').substring(0,2);
+    if(entero) inp.value = parseInt(entero,10).toLocaleString('es-AR') + ',' + dec;
+  } else {
+    let raw = val.replace(/\D/g,'');
+    if(raw) inp.value = parseInt(raw,10).toLocaleString('es-AR');
+  }
+}
+
+let plazosOcultos = new Set();
+
+function switchView(v){
+  ['admin','preclient','client','cotiz'].forEach(x=>{
+    document.getElementById('view-'+x).classList.remove('active');
+    document.getElementById('btn-'+x).classList.remove('active');
+  });
+  document.getElementById('view-'+v).classList.add('active');
+  document.getElementById('btn-'+v).classList.add('active');
+  if(v==='preclient') renderPreClient();
+  if(v==='client') renderClient();
+  if(v==='cotiz') renderCotizPreview();
+}
+
+function setComision(btn){
+  comision = parseFloat(btn.dataset.v);
+  document.querySelectorAll('.com-btn').forEach(b=>{
+    b.classList.toggle('active', parseFloat(b.dataset.v) === comision);
+  });
+  renderAll();
+  renderCotizPreview();
+}
+
+function renderGroup(lines, gridId){
+  document.getElementById(gridId).innerHTML = lines.map(l=>{
+    const cohef = getCohef(l);
+    const tnaLabel = getTnaLabel(l);
+    const toggleHtml = l.tnas ? `
+      <div class="tna-toggle">
+        ${l.tnas.map(t=>`<button class="tna-toggle-btn tna-${l.type}${tnaState[l.id]===t?' active':''}" onclick="setTna('${l.id}','${t}')">${t}%</button>`).join('')}
+      </div>` : `<span class="lg-tna tna-${l.type}">${tnaLabel}</span>`;
+    return `
+    <div class="line-group">
+      <div class="line-group-head ${l.type}">
+        <span class="lg-name">${l.name}</span>
+        ${toggleHtml}
+      </div>
+      <table class="rtable">
+        <thead><tr><th>Plazo</th><th>Coef.</th><th>${l.type==='uva'?'Cuota inicial est.':'Cuota mensual'}</th></tr></thead>
+        <tbody>${PLAZOS.map(p=>`<tr>
+          <td>${p} cuotas</td>
+          <td class="cohef-td">${cohef[p]?cohef[p].toFixed(3):'—'}</td>
+          <td class="cuota-td">${bruto>0&&cohef[p]?fmtPeso(bruto*cohef[p]/1000):'—'}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+      ${l.type==='uva'?'<div class="uva-note-bar">⚠ Cuotas UVA se ajustan mensualmente por CER (inflación). Los valores son estimados iniciales.</div>':''}
+    </div>`;
+  }).join('');
+}
+
+function renderLines(){
+  renderGroup([LINES[0], LINES[1]], 'grid-uva');
+  renderGroup([LINES[2], LINES[3]], 'grid-fija');
+}
+
+function renderAll(){
+  bruto = parseNum(document.getElementById('monto').value);
+  document.getElementById('cobro').textContent = bruto>0?fmtPeso(bruto*comision):'—';
+  document.getElementById('neto').textContent  = bruto>0?fmtPeso(bruto*(1-comision)):'—';
+  renderLines();
+}
+
+function renderPreClient(){
+  plazosOcultos = new Set();
+  const today = new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const clientOrder = [LINES[0], LINES[2], LINES[1], LINES[3]];
+  document.getElementById('preclient-wrap').innerHTML = `
+    <div style="margin-bottom:12px;font-size:12px;color:#888">Hacé clic en la <span style="background:#ff4444;color:#fff;border-radius:50%;padding:1px 5px;font-size:10px;font-weight:700">✕</span> para ocultar los plazos que no querés mostrar, luego presioná <strong>Vista Cliente</strong>.</div>
+    <div class="client-cards-wrap">
+    ${clientOrder.map(l=>`
+      <div class="client-card">
+        <div class="client-header">
+          <div style="position:absolute;top:7px;right:10px;font-size:9px;color:rgba(255,255,255,.5)">${today}</div>
+          <div class="bank-logo">BANCO ICBC</div>
+          <div class="est-title">ESTIMADOR DE COSTOS ICBC</div>
+        </div>
+        <div class="client-linea-head">
+          <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:5px">Línea de crédito</div>
+          <div class="client-linea-badge badge-${l.type}">${getSub(l)}</div>
+        </div>
+        <div class="client-section">
+          <div class="client-field">
+            <div class="cf-label">Monto final a cliente</div>
+            <div class="cf-val">${bruto>0?fmtPeso(bruto*(1-comision)):'—'}</div>
+          </div>
+          <div class="client-field">
+            <div class="cf-label">Monto crédito a solicitar</div>
+            <div class="cf-val">${bruto>0?fmtPeso(bruto):'—'}</div>
+          </div>
+        </div>
+        <div class="client-note ${l.type}">
+          ${l.type==='uva'
+            ? '⚠ Las cuotas UVA se ajustan por inflación (CER). Los valores son cuotas iniciales estimadas. Plazo de 12 a 60 meses se corrobora al momento de solicitar el crédito la disponibilidad máxima del cliente determinado por valor cuota e ingresos.'
+            : 'Plazo de 12 a 60 meses se corrobora al momento de solicitar el crédito la disponibilidad máxima del cliente determinado por valor cuota e ingresos.'}
+        </div>
+        <div class="client-table-head">
+          <span>PLAZO EN MESES</span>
+          <span>${l.type==='uva'?'CUOTA INICIAL EST.':'MONTO CUOTA APROX.'}</span>
+        </div>
+        ${PLAZOS.map(p=>`
+        <div class="preclient-row-wrap" id="pre-${l.id}-${p}">
+          <div class="client-row">
+            <span class="cr-plazo">${p}</span>
+            <span class="cr-cuota">${bruto>0&&getCohef(l)[p]?fmtPeso(bruto*getCohef(l)[p]/1000):'N/D'}</span>
+          </div>
+          <button class="del-btn" onclick="ocultarFila('${l.id}',${p})">✕</button>
+        </div>`).join('')}
+        <div class="leyenda-foot">${leyendaCompleta(l)}</div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function ocultarFila(lineaId, plazo){
+  const el = document.getElementById('pre-'+lineaId+'-'+plazo);
+  if(el) el.classList.add('deleted');
+  plazosOcultos.add(lineaId+'-'+plazo);
+}
+
+function abrirVistaCliente(){
+  switchView('client');
+}
+
+function renderClient(){
+  const today = new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const clientOrder = [LINES[0], LINES[2], LINES[1], LINES[3]];
+  document.getElementById('client-card-wrap').innerHTML = clientOrder.map(l=>`
+    <div class="client-card">
+      <div class="client-header">
+        <div style="position:absolute;top:7px;right:10px;font-size:9px;color:rgba(255,255,255,.5)">${today}</div>
+        <div class="bank-logo">BANCO ICBC</div>
+        <div class="est-title">ESTIMADOR DE COSTOS ICBC</div>
+      </div>
+      <div class="client-linea-head">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:5px">Línea de crédito</div>
+        <div class="client-linea-badge badge-${l.type}">${getSub(l)}</div>
+      </div>
+      <div class="client-section">
+        <div class="client-field">
+          <div class="cf-label">Monto final a cliente</div>
+          <div class="cf-val">${bruto>0?fmtPeso(bruto*(1-comision)):'—'}</div>
+        </div>
+        <div class="client-field">
+          <div class="cf-label">Monto crédito a solicitar</div>
+          <div class="cf-val">${bruto>0?fmtPeso(bruto):'—'}</div>
+        </div>
+      </div>
+      <div class="client-note ${l.type}">
+        ${l.type==='uva'
+          ? '⚠ Las cuotas UVA se ajustan por inflación (CER). Los valores son cuotas iniciales estimadas. Plazo de 12 a 60 meses se corrobora al momento de solicitar el crédito la disponibilidad máxima del cliente determinado por valor cuota e ingresos.'
+          : 'Plazo de 12 a 60 meses se corrobora al momento de solicitar el crédito la disponibilidad máxima del cliente determinado por valor cuota e ingresos.'}
+      </div>
+      <div class="client-table-head">
+        <span>PLAZO EN MESES</span>
+        <span>${l.type==='uva'?'CUOTA INICIAL EST.':'MONTO CUOTA APROX.'}</span>
+      </div>
+      ${PLAZOS.filter(p=>!plazosOcultos.has(l.id+'-'+p)).map(p=>`<div class="client-row">
+        <span class="cr-plazo">${p}</span>
+        <span class="cr-cuota">${bruto>0&&getCohef(l)[p]?fmtPeso(bruto*getCohef(l)[p]/1000):'N/D'}</span>
+      </div>`).join('')}
+      <div class="leyenda-foot">${leyendaCompleta(l)}</div>
+    </div>`).join('');
+}
+
+/* ===== COTIZACION ===== */
+function getCotizData(){
+  const lineaId = document.getElementById('cq-linea').value;
+  const linea = LINES.find(l=>l.id===lineaId) || LINES[0];
+  const cuotas = {}, montos = {};
+  PLAZOS.forEach(p=>{
+    const c = parseNum(document.getElementById('cq-'+p).value);
+    const m = parseNum(document.getElementById('cq-m'+p).value);
+    cuotas[p] = c > 0 ? c : null;
+    montos[p] = m > 0 ? m : null;
+  });
+  return { linea, cuotas, montos };
+}
+
+function rellenarMontos(){
+  const base = parseNum(document.getElementById('cq-monto').value);
+  if(!base) return;
+  PLAZOS.forEach(p=>{
+    const el = document.getElementById('cq-m'+p);
+    el.value = base.toLocaleString('es-AR');
+  });
+  renderCotizPreview();
+}
+
+function hasAnyCuota(cuotas, montos){
+  return PLAZOS.some(p => cuotas[p] !== null || montos[p] !== null);
+}
+
+function renderCotizPreview(){
+  const { linea, cuotas, montos } = getCotizData();
+  const container = document.getElementById('cotiz-card-container');
+  const emptyMsg  = document.getElementById('cotiz-empty-msg');
+
+  if(!hasAnyCuota(cuotas, montos)){
+    container.style.display = 'none';
+    emptyMsg.style.display  = 'block';
+    return;
+  }
+  emptyMsg.style.display  = 'none';
+  container.style.display = 'block';
+
+  const today = new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const filas = PLAZOS.filter(p => cuotas[p] !== null || montos[p] !== null);
+
+  container.innerHTML = `
+    <div id="cotiz-printable" style="display:flex;flex-direction:column;gap:12px">
+      ${filas.map(p=>`
+      <div style="background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.13);overflow:hidden;max-width:420px">
+        <div style="background:#C8102E;padding:10px 16px;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#fff;letter-spacing:.06em">${p} MESES · BANCO ICBC</div>
+            <div style="font-size:9px;color:rgba(255,255,255,.7);font-weight:600;letter-spacing:.05em">${getSub(linea)}</div>
+          </div>
+          <div style="font-size:9px;color:rgba(255,255,255,.5)">${today}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:${montos[p]?'1fr 1fr 1fr':'1fr'}">
+          ${montos[p]?`
+          <div style="padding:10px 14px;border-right:1px solid #eee">
+            <div style="font-size:8px;font-weight:700;color:#aaa;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">Monto a solicitar</div>
+            <div style="font-size:13px;font-weight:800;font-family:'Courier New',monospace;color:#1a1a2e">${fmtPeso(montos[p])}</div>
+          </div>
+          <div style="padding:10px 14px;border-right:1px solid #eee">
+            <div style="font-size:8px;font-weight:700;color:#aaa;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">Lo que recibe</div>
+            <div style="font-size:13px;font-weight:800;font-family:'Courier New',monospace;color:#1a1a2e">${fmtPeso(montos[p]*(1-comision))}</div>
+          </div>`:''}
+          <div style="padding:10px 14px">
+            <div style="font-size:8px;font-weight:700;color:#aaa;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">${linea.type==='uva'?'Cuota inicial est.':'Cuota mensual'}</div>
+            <div style="font-size:15px;font-weight:800;font-family:'Courier New',monospace;color:#1565C0">${cuotas[p]?fmtPesoDecimal(cuotas[p]):'—'}</div>
+          </div>
+        </div>
+        ${linea.type==='uva'?`<div style="padding:4px 14px;background:#fff8e1;font-size:8px;color:#b86e00;font-style:italic">⚠ Cuota inicial estimada. Se ajusta por inflación (CER).</div>`:''}
+        <div class="leyenda-foot">${leyendaCompleta(linea)}</div>
+      </div>`).join('')}
+    </div>
+  `;
+}
+
+function limpiarCotiz(){
+  document.getElementById('cq-monto').value = '';
+  PLAZOS.forEach(p=>{
+    document.getElementById('cq-'+p).value='';
+    document.getElementById('cq-m'+p).value='';
+  });
+  renderCotizPreview();
+}
+
+function imprimirCotiz(){
+  const card = document.getElementById('cotiz-printable');
+  if(!card){ alert('Completá al menos una cuota para imprimir.'); return; }
+  const w = window.open('','_blank','width=520,height=720');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Cotización ICBC</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',Arial,sans-serif;background:#fff;padding:20px}
+    ${document.querySelector('style').innerText}
+  </style></head><body>`);
+  w.document.write(card.outerHTML);
+  w.document.write(`</body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(()=>{ w.print(); }, 400);
+}
+
+function exportarExcel(){
+  const { linea, cuotas, montos } = getCotizData();
+  if(!hasAnyCuota(cuotas)){ alert('Completá al menos una cuota para exportar.'); return; }
+  const today = new Date().toLocaleDateString('es-AR');
+  const hayMontos = PLAZOS.some(p => montos[p] !== null);
+
+  let rows = [
+    ['BANCO ICBC - COTIZACIÓN PRENDARIO'],
+    ['Línea:', linea.name + ' (' + getTnaLabel(linea) + ')'],
+    ['Fecha:', today],
+    [],
+    hayMontos ? ['Plazo (meses)', 'Monto a solicitar', 'Cuota mensual ($)'] : ['Plazo (meses)', 'Cuota mensual ($)'],
+  ];
+  PLAZOS.filter(p=>cuotas[p]).forEach(p=>{
+    if(hayMontos){
+      rows.push([p, montos[p] ? Math.round(montos[p]).toLocaleString('es-AR') : '—', Math.round(cuotas[p]).toLocaleString('es-AR')]);
     } else {
-      intPart = s.replace(/[.,]/g,'');
+      rows.push([p, Math.round(cuotas[p]).toLocaleString('es-AR')]);
     }
-    intPart = intPart.replace(/^0+(?=\d)/,'');                 // sin ceros a la izquierda
-    const intFmt = (intPart==='' ? '0' : Number(intPart).toLocaleString('es-AR'));
-    return decPart!==null ? intFmt + ',' + decPart : intFmt;   // conserva los decimales tal cual
-  }
-  /* Texto de un campo -> número real (respeta decimales) */
-  function toNumber(raw){
-    const s = normalizeAR(raw);
-    if(!s) return 0;
-    const v = parseFloat(s.replace(/\./g,'').replace(',','.'));
-    return isNaN(v) ? 0 : v;
-  }
-  /* Muestra $ AR: sin decimales si es entero, con 2 si tiene parte decimal */
-  function money(v){
-    const entero = Math.abs(v % 1) < 1e-9;
-    return v.toLocaleString('es-AR', {minimumFractionDigits: entero?0:2, maximumFractionDigits:2});
-  }
+  });
+  rows.push([]);
+  rows.push([getSub(linea) + ' · PRENDA INSCRIPTA · Valores estimados sujetos a aprobación crediticia. No constituye oferta comercial.']);
 
-  /* ---------- Monto solicitado + cálculo del descuento ---------- */
-  function onMonto(){
-    const inp = document.getElementById('montoSolicitado');
-    inp.value = normalizeAR(inp.value);
-    calcular();
-  }
-  function calcular(){
-    const monto = toNumber(document.getElementById('montoSolicitado').value);
-    const pct = parseFloat((document.getElementById('pct').value || '0').replace(',', '.')) || 0;
-    const finalEl = document.getElementById('montoFinal');
-    const noteEl  = document.getElementById('descNote');
-    if(!monto){ finalEl.textContent = '$ —'; noteEl.textContent = ''; return; }
-    const descuento = monto * pct / 100;        // sin redondear
-    const final = monto - descuento;
-    finalEl.textContent = '$ ' + money(final);
-    noteEl.textContent = 'Se descuenta ' + pct + '% ($ ' + money(descuento) + ')';
-  }
+  const csv = rows.map(r => r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const bom  = '\uFEFF';
+  const blob = new Blob([bom + csv], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'cotizacion_icbc_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
-  /* ---------- Filas de cuotas ---------- */
-  function agregarFila(cant, imp){
-    const tr = document.createElement('tr');
-    tr.innerHTML =
-      '<td>' +
-        '<div class="cell-plazo">' +
-          '<input class="edit plazo" inputmode="numeric" placeholder="24" value="'+(cant||'')+'" oninput="soloNum(this)">' +
-          '<span class="suf">cuotas</span>' +
-        '</div>' +
-      '</td>' +
-      '<td>' +
-        '<div class="cell-monto">' +
-          '<span class="peso">$</span>' +
-          '<input class="edit importe" inputmode="numeric" placeholder="0" value="'+(imp||'')+'" oninput="fmtImporte(this)">' +
-          '<button class="btn-del" title="Eliminar" onclick="this.closest(\'tr\').remove()">&times;</button>' +
-        '</div>' +
-      '</td>';
-    document.getElementById('tbodyCuotas').appendChild(tr);
-  }
-  function soloNum(el){ el.value = soloDigitos(el.value); }
-  function fmtImporte(el){ el.value = normalizeAR(el.value); }
-
-  /* ---------- Vista cliente ---------- */
-  function marcarVacias(){
-    document.querySelectorAll('#tbodyCuotas tr').forEach(tr=>{
-      const p = tr.querySelector('.plazo').value.trim();
-      const i = tr.querySelector('.importe').value.trim();
-      tr.classList.toggle('vacia', !p && !i);
-    });
-  }
-  function toggleVista(){
-    const on = document.body.classList.toggle('cliente');
-    if(on) marcarVacias();
-    document.getElementById('btnVista').textContent = on ? 'Volver a editar' : 'Vista cliente';
-  }
-
-  /* ---------- Descargar como imagen ---------- */
-  async function descargar(){
-    const yaCliente = document.body.classList.contains('cliente');
-    if(!yaCliente){ document.body.classList.add('cliente'); marcarVacias(); }
-    const card = document.getElementById('card');
-    try{
-      if(window.html2canvas){
-        const canvas = await html2canvas(card, {scale:2, backgroundColor:'#ffffff'});
-        const a = document.createElement('a');
-        a.download = 'estimador.png';
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-      }else{
-        window.print();
-      }
-    }catch(e){
-      window.print();
-    }finally{
-      if(!yaCliente){
-        document.body.classList.remove('cliente');
-        document.getElementById('btnVista').textContent = 'Vista cliente';
-      }
-    }
-  }
-
-  /* ---------- Arranque: 3 filas en blanco ---------- */
-  agregarFila(); agregarFila(); agregarFila();
+renderAll();
+switchView('cotiz');
 </script>
+</div>
 </body>
 </html>
