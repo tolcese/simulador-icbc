@@ -269,6 +269,14 @@
         </div>
 
         <div class="cotiz-field">
+          <label class="cotiz-label">Seguro (ya incluido en la cuota)</label>
+          <div style="display:flex;gap:8px">
+            <input class="cotiz-text-input" id="cq-seguro-cia" type="text" placeholder="Compañía (ej: La Caja)" oninput="renderCotizPreview()" style="flex:1.3"/>
+            <input class="cotiz-text-input" id="cq-seguro-monto" type="text" placeholder="$ monto" oninput="fmtCotizMonto(this);renderCotizPreview()" style="flex:1"/>
+          </div>
+        </div>
+
+        <div class="cotiz-field">
           <label class="cotiz-label">Monto base (rellena todos)</label>
           <div style="display:flex;gap:8px">
             <input class="cotiz-text-input" id="cq-monto" type="text" placeholder="Ej: 6.000.000" oninput="fmtCotizMonto(this)" style="flex:1"/>
@@ -628,6 +636,8 @@ function renderCotizPreview(){
 
   const today = new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
   const filas = PLAZOS.filter(p => cuotas[p] !== null || montos[p] !== null);
+  const seguroCia = document.getElementById('cq-seguro-cia').value.trim();
+  const seguroMonto = parseNum(document.getElementById('cq-seguro-monto').value);
 
   container.innerHTML = `
     <div id="cotiz-printable" style="display:flex;flex-direction:column;gap:12px">
@@ -655,6 +665,7 @@ function renderCotizPreview(){
             <div style="font-size:15px;font-weight:800;font-family:'Courier New',monospace;color:#1565C0">${cuotas[p]?fmtPesoDecimal(cuotas[p]):'—'}</div>
           </div>
         </div>
+        ${seguroMonto>0?`<div style="padding:6px 14px;background:#f7f8fa;border-top:1px solid #eee;font-size:9px;color:#555">Incluye seguro${seguroCia?' <strong>'+seguroCia+'</strong>':''}: <strong>${fmtPeso(seguroMonto)}</strong> — ya contemplado en la cuota</div>`:''}
         ${linea.type==='uva'?`<div style="padding:4px 14px;background:#fff8e1;font-size:8px;color:#b86e00;font-style:italic">⚠ Cuota inicial estimada. Se ajusta por inflación (CER).</div>`:''}
         <div class="leyenda-foot">${leyendaCompleta(linea)}</div>
       </div>`).join('')}
@@ -664,6 +675,8 @@ function renderCotizPreview(){
 
 function limpiarCotiz(){
   document.getElementById('cq-monto').value = '';
+  document.getElementById('cq-seguro-cia').value = '';
+  document.getElementById('cq-seguro-monto').value = '';
   PLAZOS.forEach(p=>{
     document.getElementById('cq-'+p).value='';
     document.getElementById('cq-m'+p).value='';
@@ -694,6 +707,8 @@ function exportarExcel(){
   if(!hasAnyCuota(cuotas)){ alert('Completá al menos una cuota para exportar.'); return; }
   const today = new Date().toLocaleDateString('es-AR');
   const hayMontos = PLAZOS.some(p => montos[p] !== null);
+  const seguroCia = document.getElementById('cq-seguro-cia').value.trim();
+  const seguroMonto = parseNum(document.getElementById('cq-seguro-monto').value);
 
   let rows = [
     ['BANCO ICBC - COTIZACIÓN PRENDARIO'],
@@ -709,6 +724,7 @@ function exportarExcel(){
       rows.push([p, Math.round(cuotas[p]).toLocaleString('es-AR')]);
     }
   });
+  if(seguroMonto>0){ rows.push([]); rows.push(['Seguro incluido en la cuota' + (seguroCia?' - '+seguroCia:''), '$ ' + Math.round(seguroMonto).toLocaleString('es-AR')]); }
   rows.push([]);
   rows.push([getSub(linea) + ' · PRENDA INSCRIPTA · Valores estimados sujetos a aprobación crediticia. No constituye oferta comercial.']);
 
